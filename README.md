@@ -17,13 +17,13 @@ The project uses two deep learning models:
 The main notebook is:
 
 ```text
-brain_tumor_classification_final_project.ipynb
+main.ipynb
 ```
 
 ## Dataset Structure
 
 ```text
-brain-tumor-mri-classification/
+Final Project/
 ├── data/
 │   ├── Testing/
 │   │   ├── glioma/
@@ -52,7 +52,7 @@ pip install -r requirements.txt
 Open the notebook:
 
 ```text
-brain_tumor_classification_final_project.ipynb
+main.ipynb
 ```
 
 Then run all cells from top to bottom.
@@ -71,7 +71,7 @@ The notebook will:
 ## Main Files
 
 ```text
-brain_tumor_classification_final_project.ipynb
+main.ipynb
 ```
 
 This is the main notebook for training, evaluation, and demo.
