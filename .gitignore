@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Dataset
+data/
+
+# Saved models and outputs
+models/*.pth
+outputs/*.png
+outputs/*.txt
+
+# System
+.DS_Store
