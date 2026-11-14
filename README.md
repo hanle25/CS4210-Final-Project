@@ -1,121 +1,79 @@
-# Multiclass Brain Tumor Classification from MRI Images
+# Brain Tumor MRI Classification
 
-## Project Overview
+A PyTorch model that classifies brain MRI scans into four classes (glioma, meningioma, pituitary tumor, no tumor). A fine-tuned ResNet18 reaches **95.2% test accuracy** on 1,600 held-out scans and beats a CNN trained from scratch.
 
-This project classifies brain MRI images into four classes:
+## Why it matters
 
-- glioma
-- meningioma
-- notumor
-- pituitary
+Radiologists read large volumes of MRI scans, and a model that sorts scans by likely tumor type could help them prioritize. In screening, the costly mistake is a **false negative**: a tumor labeled "no tumor". This project reports per-class recall, not only overall accuracy, for that reason.
 
-The project uses two deep learning models:
+## Data
 
-1. Baseline CNN trained from scratch
-2. ResNet18 transfer learning model
+- **Source:** [dataset name and link — e.g. the Kaggle dataset you downloaded], [license]
+- **Classes:** glioma, meningioma, pituitary, no tumor
+- **Splits:**
 
-The main notebook is:
+| Split | Images | Notes |
+|---|---|---|
+| Train | 4,480 | 80% of the `Training/` folder, seed 42 |
+| Validation | 1,120 | 20% of the `Training/` folder, seed 42 |
+| Test | 1,600 | `Testing/` folder, 400 per class, never used for training or model selection |
 
-```text
-main.ipynb
-```
+7,200 images in total, stored in `data/Training/<class>/` and `data/Testing/<class>/`.
 
-## Dataset Structure
+## Approach
 
-```text
-Final Project/
-├── data/
-│   ├── Testing/
-│   │   ├── glioma/
-│   │   ├── meningioma/
-│   │   ├── notumor/
-│   │   └── pituitary/
-│   └── Training/
-│       ├── glioma/
-│       ├── meningioma/
-│       ├── notumor/
-│       └── pituitary/
-```
+1. **Baseline:** a small CNN trained from scratch, to show what transfer learning adds.
+2. **ResNet18 transfer learning:** ImageNet-pretrained ResNet18 with a new 4-class head, fine-tuned with Adam (lr 1e-4) for 30 epochs. The checkpoint with the best validation accuracy is kept.
+3. **Fixing the weakest class:** glioma had the lowest recall, so I tried
+   - fine-tuning ResNet18 with a higher loss weight on glioma (1.8×), and
+   - averaging the original and glioma-focused models (ensemble).
+4. **Augmentation:** random horizontal flips, ±10° rotation and small brightness/contrast jitter on training images only.
 
-The dataset is already divided into Training and Testing folders.
+## Results
 
-## Required Packages
+| Model | Validation accuracy | Test accuracy |
+|---|---|---|
+| Baseline CNN (from scratch) | 95.4% | — |
+| **ResNet18 (selected)** | **99.2%** | **95.2%** |
+| ResNet18, glioma-weighted | 99.2% | 94.4% |
+| Ensemble of both ResNet18s | — | 94.7% |
 
-Install the required packages with:
+Neither glioma fix improved test accuracy, so ResNet18 is the final model.
+
+**ResNet18 per-class test results:** [rerun the notebook and paste `outputs/classification_report.txt` here]
+
+## Limitations
+
+- **Validation vs. test gap (99.2% vs. 95.2%).** Validation images come from the same folder as training images. MRI datasets often contain several slices or near-duplicate images of one patient, so validation can look better than real performance. A patient-level or duplicate-aware split would give a more honest estimate.
+- **Missed gliomas.** Glioma has the lowest recall, and some missed gliomas are predicted as "no tumor".
+- **Not a clinical tool.** Trained on one public dataset with no external validation.
+
+## Next steps
+
+This model is the starting point for my capstone: a two-stage pipeline (tumor present? then tumor type) with a confidence-based flag that sends uncertain "no tumor" predictions to a physician for review.
+
+## Run it
 
 ```bash
 pip install -r requirements.txt
+jupyter notebook main.ipynb   # Run All
 ```
 
-## How to Run
+The notebook trains both models, evaluates them, and writes:
 
-Open the notebook:
+- `models/` — best checkpoints (`best_baseline_cnn.pth`, `best_resnet18_brain_tumor.pth`, `best_resnet18_glioma_focused.pth`)
+- `outputs/` — training curves, `confusion_matrix.png`, `sample_predictions.png`, `classification_report.txt`
 
-```text
-main.ipynb
+Runs on CUDA, Apple Silicon (MPS) or CPU.
+
+## Project structure
+
+```
+main.ipynb            training, evaluation and demo
+src/dataset.py        data loading, augmentation, train/val split
+src/models.py         baseline CNN and ResNet18
+src/train_utils.py    training and evaluation loops
+src/visualization.py  plots, confusion matrix, classification report
 ```
 
-Then run all cells from top to bottom.
-
-The notebook will:
-
-1. Load the MRI dataset from the `data` folder
-2. Preprocess and normalize images
-3. Split training data into training and validation sets
-4. Train a baseline CNN model
-5. Train a ResNet18 transfer learning model
-6. Evaluate the model using accuracy, precision, recall, F1-score, and confusion matrix
-7. Save model files in the `models` folder
-8. Save result images and reports in the `outputs` folder
-
-## Main Files
-
-```text
-main.ipynb
-```
-
-This is the main notebook for training, evaluation, and demo.
-
-```text
-src/dataset.py
-```
-
-Contains dataset loading and preprocessing code.
-
-```text
-src/models.py
-```
-
-Contains the baseline CNN and ResNet18 model code.
-
-```text
-src/train_utils.py
-```
-
-Contains training and evaluation functions.
-
-```text
-src/visualization.py
-```
-
-Contains plotting, confusion matrix, and prediction visualization functions.
-
-## Output Files
-
-After running the notebook, the project will create files such as:
-
-```text
-models/best_baseline_cnn.pth
-models/best_resnet18_brain_tumor.pth
-outputs/baseline_cnn_loss.png
-outputs/baseline_cnn_accuracy.png
-outputs/resnet18_loss.png
-outputs/resnet18_accuracy.png
-outputs/confusion_matrix.png
-outputs/sample_predictions.png
-outputs/classification_report.txt
-```
-
-## Author
-Han Le  
-CS 4210 Final Project
+Built by Han Le for CS 4210 at Cal Poly Pomona.

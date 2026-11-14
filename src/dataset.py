@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader, Subset, random_split
 from torchvision import datasets, transforms
 
 def get_transforms(img_size=224):
@@ -42,22 +42,27 @@ def create_dataloaders(data_dir="data", img_size=224, batch_size=32, val_ratio=0
 
     train_transforms, test_transforms = get_transforms(img_size)
 
-    full_train_dataset = datasets.ImageFolder(root=train_dir, transform=train_transforms)
+    # Two views of the same Training folder: one with augmentation for
+    # training, one without for validation. Setting val_dataset.dataset.transform
+    # would change the shared dataset and turn off augmentation for training too.
+    train_view = datasets.ImageFolder(root=train_dir, transform=train_transforms)
+    val_view = datasets.ImageFolder(root=train_dir, transform=test_transforms)
     test_dataset = datasets.ImageFolder(root=test_dir, transform=test_transforms)
 
-    class_names = full_train_dataset.classes
+    class_names = train_view.classes
     num_classes = len(class_names)
 
-    val_size = int(len(full_train_dataset) * val_ratio)
-    train_size = len(full_train_dataset) - val_size
+    val_size = int(len(train_view) * val_ratio)
+    train_size = len(train_view) - val_size
 
-    train_dataset, val_dataset = random_split(
-        full_train_dataset,
+    # Same seeded split as before, applied as indices to each view.
+    train_split, val_split = random_split(
+        range(len(train_view)),
         [train_size, val_size],
         generator=torch.Generator().manual_seed(seed)
     )
-
-    val_dataset.dataset.transform = test_transforms
+    train_dataset = Subset(train_view, train_split.indices)
+    val_dataset = Subset(val_view, val_split.indices)
 
     train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers)
     val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
